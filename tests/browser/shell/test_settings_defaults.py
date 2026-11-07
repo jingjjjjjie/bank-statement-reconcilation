@@ -60,6 +60,13 @@ class SettingsDefaultsTests(unittest.TestCase):
                         self.assertEqual(json.loads(review.config_path.read_text()), DEFAULTS)
                         page.reload()
                         expect(page.locator('#max-parallel')).to_have_value('4')
+                        expect(page.locator('#allow-oversized-requests')).not_to_be_checked()
+                        page.locator('#allow-oversized-requests').check()
+                        page.locator('#save-settings').click()
+                        expect(page.locator('#save-state')).to_have_text('All settings saved')
+                        page.reload()
+                        expect(page.locator('#allow-oversized-requests')).to_be_checked()
+                        self.assertTrue(json.loads(review.config_path.read_text())['allow_oversized_requests'])
                         page.locator('#max-calls').fill('12')
                         page.locator('#pdf-reasoning').select_option('high')
                         models[:] = [{'id': 'replacement', 'name': 'Replacement', 'reasoning': ['low'], 'vision': True}]

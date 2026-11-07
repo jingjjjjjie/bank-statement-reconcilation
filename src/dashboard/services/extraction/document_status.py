@@ -15,6 +15,10 @@ def snapshot(review):
     if not (work / "index.json").is_file():
         return {"prepared": False, "documents": []}
     index, state = load(work)
+    from dashboard.services.extraction.unresolved import snapshot as unresolved_snapshot
+
+    unresolved = unresolved_snapshot(review, (index, state))
+    unresolved_ids = {item['id'] for item in unresolved['documents']}
     if Path(index["manifest"]).resolve() != review.manifest_path.resolve():
         raise ValueError("Prepared review belongs to a different manifest")
     documents = index["documents"]
@@ -48,12 +52,15 @@ def snapshot(review):
         else:
             status = "Complete"
         path = document["paths"][0]
+        if digest not in discarded and digest in unresolved_ids and unresolved['acknowledged']:
+            status = "Unresolved"
         rows.append(
             {
                 "id": digest,
                 "name": Path(path).name,
                 "path": path,
                 "status": status,
+                "request_warning": state.get("request_warnings", {}).get(digest, state.get("request_warnings", {}).get('latest_request', "")),
                 "paths": list(dict.fromkeys(document.get("original_paths") or document["paths"])),
                 "approved_duplicate": digest in duplicates,
                 "extracted": bool(units) and status in {"Needs review", "Complete", "Trash"},
@@ -68,5 +75,6 @@ def snapshot(review):
         "prepared": True,
         "source_root": str(getattr(review, "root", "")),
         "documents": rows,
+        "unresolved": unresolved,
         **execution_status(review),
     }

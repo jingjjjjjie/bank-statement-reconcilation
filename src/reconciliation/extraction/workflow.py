@@ -260,6 +260,12 @@ def model_gate(index, config, state, reviewer, choices, parallel):
     def ask(prompt, schema, images=(), stage="comparison", verify=None):
         """Make one model call for a stage, re-reading settings first so switching Codex off stops the next call."""
         current = active_config(index)
+        from reconciliation.extraction.request_limits import allowed, warning
+
+        if not allowed(prompt, images, current):
+            raise ReviewPending(warning(prompt, images) + " Enable Allow oversized requests in Settings, save, then retry.")
+        if notice := warning(prompt, images):
+            state.setdefault('request_warnings', {})['latest_request'] = notice
         if current["pdf_mode"] in pdf_routing.MODES and not development_cache.mode()["enabled"]:
             raise ReviewPending("Development mode was switched off; stopped before the next call")
         if not current["codex_enabled"]:

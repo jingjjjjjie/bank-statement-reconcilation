@@ -24,6 +24,7 @@ src/dashboard/frontend/dist/
 # Local check caches are not runtime inputs.
 .pytest_cache
 .ruff_cache
+tmp/
 
 # Legacy checkout state is never an image input.
 dashboard/.data/

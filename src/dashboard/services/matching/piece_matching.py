@@ -24,6 +24,10 @@ def current(review):
 
     work = review.manifest_path.parent / 'review'
     index, extraction = load_index(work)
+    from reconciliation.extraction.workflow import document_problems
+
+    unresolved = {digest for digest, document in index['documents'].items()
+                  if document.get('accepted', True) and document_problems(digest, document, extraction)}
     _, saved, units, receipts, bank_rows = receipt_review.context(review)
     if not bank_rows:
         bank_rows = imported_banks(review)
@@ -45,6 +49,8 @@ def current(review):
     if not banks:
         raise ValueError('Prepare the bank statement before matching pieces')
     for receipt in receipts.values():
+        if receipt['document_id'] in unresolved:
+            continue
         facts = canonical(receipt)
         key = receipt['piece_id']
         # The document number is the strongest exact reference for retrieval.

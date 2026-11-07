@@ -21,7 +21,7 @@ from reconciliation.extraction.pipeline.pdf_groups import chunk_requests, save_c
 from reconciliation.extraction.results.schemas import EXTRACTION
 from reconciliation.extraction.sources import pdf_routing
 from reconciliation.extraction.sources.reader import extract
-from reconciliation.model.client import MAX_IMAGES, MAX_PROMPT
+from reconciliation.extraction.request_limits import allowed, warning
 
 
 class ReviewPending(ValueError):
@@ -258,8 +258,12 @@ class ReceiptAssembly:
             + "\n"
             + json.dumps(payload, ensure_ascii=False),
         )
-        if len(images) > MAX_IMAGES or len(prompt) > MAX_PROMPT:
-            raise ReviewPending("Document too large for receipt assembly; boundaries remain unresolved")
+        notice = warning(prompt, images)
+        if notice:
+            ctx.state.setdefault("request_warnings", {})[digest] = notice
+            ctx.checkpoint()
+        if not allowed(prompt, images, ctx.config):
+            raise ReviewPending(notice + " Enable Allow oversized requests in Settings, save, then retry.")
         value = ctx.ask(
             prompt,
             ASSEMBLY,

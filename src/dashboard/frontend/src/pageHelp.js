@@ -19,6 +19,7 @@ export const pageHelp = {
   ]],
   Documents: ['Documents', [
     'Run all documents, then review the extractions. Progress is saved when you stop.',
+    'Resume extraction uses the latest saved Settings and keeps completed results. After processing stops, Proceed with unresolved documents lets you continue with available evidence; failed documents remain unresolved and excluded from matching.',
   ]],
   ExactReport: ['Exact duplicates', [
     'Identical files are grouped automatically. Originals stay unchanged; only one copy is processed.',
@@ -49,5 +50,6 @@ export const pageHelp = {
   ]],
   Settings: ['Settings', [
     'Choose processing options, then Save settings. Saving does not start a run.',
+    'Allow oversized requests is off by default. Enable it to exceed the recommended 40-image or 100,000-character extraction limits, then Resume extraction. Larger requests may use more tokens or fail; model service limits still apply.',
   ]],
 };

@@ -8,7 +8,7 @@ from reconciliation.core.prompts import extraction_prompt, load_prompt
 from reconciliation.extraction.pipeline.assembly import input_revision
 from reconciliation.extraction.results.pieces import canonical, legacy_result
 from reconciliation.extraction.sources import pdf_routing
-from reconciliation.model.client import MAX_IMAGES, MAX_PROMPT
+from reconciliation.extraction.request_limits import allowed
 
 
 def whole_request(document, config, state, regenerate=False):
@@ -26,10 +26,10 @@ def whole_request(document, config, state, regenerate=False):
         return None
     if not regenerate and any(f'{digest}:{n}' in state['units'] for n in range(len(units))):
         return None
-    return group_request(document, list(range(1, len(units) + 1)))
+    return group_request(document, list(range(1, len(units) + 1)), config=config)
 
 
-def group_request(document, numbers, *, partial=False):
+def group_request(document, numbers, *, partial=False, config=None):
     """Build a bounded request with original unit numbers and page labels."""
     payload, images = [], []
     for number in numbers:
@@ -53,7 +53,7 @@ def group_request(document, numbers, *, partial=False):
             'A later assembly will inspect all pages and reconcile fragments across groups.\n'
         )
     prompt += '\n' + json.dumps(payload, ensure_ascii=False)
-    return (prompt, images) if len(images) <= MAX_IMAGES and len(prompt) <= MAX_PROMPT else None
+    return (prompt, images) if allowed(prompt, images, config) else None
 
 
 def chunk_requests(document, config, state, regenerate=False):
@@ -76,7 +76,7 @@ def chunk_requests(document, config, state, regenerate=False):
         ]
         if not numbers or any(document['units'][n - 1].get('blocked') for n in numbers):
             continue
-        request = group_request(document, numbers, partial=True)
+        request = group_request(document, numbers, partial=True, config=config)
         if request:
             yield tuple(numbers), *request
 

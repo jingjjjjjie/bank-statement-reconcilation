@@ -27,6 +27,7 @@ usePage(root, initialize);
             <label class="setting-field"><strong>PDF processing</strong><select id="pdf-mode"><option value="vision">Vision: every page</option><option value="text_only">Legacy: extractor only</option><option value="auto">Legacy: vision for sparse pages only</option></select></label>
             <label class="setting-field"><strong>PDF pages per call</strong><input id="pdf-whole-document-max-pages" type="number" min="1" max="40" required aria-describedby="pdf-whole-document-help"><span id="pdf-whole-document-help">Short PDFs: one call. Longer PDFs: groups up to this size, then whole-document assembly.</span></label>
             <label class="setting-switch"><span><strong>Allow picture processing</strong></span><input id="pictures-enabled" type="checkbox" role="switch"></label>
+            <label class="setting-switch"><span><strong>Allow oversized requests</strong><small>Allow extraction requests beyond 40 images or 100,000 characters. May increase token usage, processing time and failure risk. Model service limits still apply.</small></span><input id="allow-oversized-requests" type="checkbox" role="switch"></label>
           </div>
         </section>
         <section class="settings-card"><div class="section-title"><div><h2>Codex</h2></div></div>

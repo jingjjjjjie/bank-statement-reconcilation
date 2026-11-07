@@ -120,6 +120,14 @@ def stop(review=Depends(interrupt_context)):
     return extraction_runs.stop(review)
 
 
+@router.post('/content/proceed-unresolved')
+def proceed_unresolved(body: dict, state=Depends(active_context)):
+    """Acknowledge partial processing without fabricating successful extractions."""
+    from dashboard.services.extraction.unresolved import acknowledge
+
+    return acknowledge(state.review, body.get('revision'))
+
+
 @router.get("/content/execution")
 def execution(review=Depends(interrupt_context)):
     """Report process shutdown without reading document evidence."""

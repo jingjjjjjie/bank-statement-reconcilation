@@ -10,6 +10,7 @@ from reconciliation.core.paths import WORKSPACE
 CONFIG_PATH = WORKSPACE / "resources" / "review_config.json"
 DEFAULT_MODEL = "gpt-6.1-sol"
 DEFAULTS = {
+    "allow_oversized_requests": False,
     "pdf_whole_document_max_pages": 5,
     "pdf_mode": "vision",
     "pictures_enabled": True,
@@ -72,8 +73,8 @@ def validate(config, *, check_models=True):
         raise ValueError("Unknown PDF processing mode")
     if config["pdf_mode"] in ("hybrid", "compare") and not config["pictures_enabled"]:
         raise ValueError("PDF fallback and comparison require pictures")
-    if any(type(config[key]) is not bool for key in ("pictures_enabled", "codex_enabled")):
-        raise ValueError("Picture and Codex switches must be true or false")
+    if any(type(config[key]) is not bool for key in ("pictures_enabled", "codex_enabled", "allow_oversized_requests")):
+        raise ValueError("Picture, Codex and oversized-request switches must be true or false")
     if type(config["max_calls"]) is not int or not in_range(config["max_calls"], MAX_CALLS_RANGE):
         raise ValueError("Call limit must be an integer between %d and %d" % MAX_CALLS_RANGE)
     if type(config["max_parallel"]) is not int or not in_range(config["max_parallel"], MAX_PARALLEL_RANGE):

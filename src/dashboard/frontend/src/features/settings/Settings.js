@@ -62,6 +62,7 @@ function showSettings(data, draft = false) {
   $('#pdf-mode').value = data.config.pdf_mode;
   $('#pdf-whole-document-max-pages').value = data.config.pdf_whole_document_max_pages;
   $('#pictures-enabled').checked = data.config.pictures_enabled;
+  $('#allow-oversized-requests').checked = !!data.config.allow_oversized_requests;
   $('#codex-enabled').checked = data.config.codex_enabled;
   $('#max-calls').value = data.config.max_calls;
   $('#max-parallel').value = data.config.max_parallel;
@@ -104,7 +105,7 @@ $('#settings-form').onsubmit = async event => {
       const choice = {model: $(`#${stage}-model`).value, reasoning: $(`#${stage}-reasoning`).value};
       if (stage in choices || choice.model !== draftConfig.model || choice.reasoning !== draftConfig.reasoning) choices[stage] = choice;
     }
-    const config = {...draftConfig, pdf_mode: $('#pdf-mode').value, pdf_whole_document_max_pages: Number($('#pdf-whole-document-max-pages').value), pictures_enabled: $('#pictures-enabled').checked, codex_enabled: $('#codex-enabled').checked, max_calls: Number($('#max-calls').value), max_parallel: Number($('#max-parallel').value), stages: choices};
+    const config = {...draftConfig, allow_oversized_requests: $('#allow-oversized-requests').checked, pdf_mode: $('#pdf-mode').value, pdf_whole_document_max_pages: Number($('#pdf-whole-document-max-pages').value), pictures_enabled: $('#pictures-enabled').checked, codex_enabled: $('#codex-enabled').checked, max_calls: Number($('#max-calls').value), max_parallel: Number($('#max-parallel').value), stages: choices};
     showSettings(await api('/api/config', {config, revision: savedSettings.revision}));
     toast('Settings saved. No review was started.');
   } catch (error) {

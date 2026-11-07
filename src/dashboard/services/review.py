@@ -428,11 +428,14 @@ def workflow_guide(review, *, navigation=False):
     else:
         exact, content, bank = review.workflow_checks() if review else (False, False, False)
     extracted = reviewed = has_extraction = False
+    partial = False
     if review:
         from dashboard.services.extraction.document_status import snapshot
 
         try:
-            documents = [row for row in snapshot(review)["documents"] if not row["approved_duplicate"]]
+            status = snapshot(review)
+            partial = status.get('unresolved', {}).get('acknowledged', False) and not status.get('running', False)
+            documents = [row for row in status["documents"] if not row["approved_duplicate"]]
             extracted = bool(documents) and all(row.get("extracted", False) for row in documents)
             has_extraction = any(row.get("extracted", False) for row in documents)
             reviewed = bool(documents) and all(row["status"] in {"Complete", "Trash"} for row in documents)
@@ -470,14 +473,15 @@ def workflow_guide(review, *, navigation=False):
         stages = [stage for stage in stages if stage[1] != "/review"]
         stages[1] = ("Documents", "/documents", extracted)
     access = {
-        '/extraction-review': (has_extraction, 'Extract documents before reviewing their results.', '/documents'),
+        '/extraction-review': (has_extraction or partial, 'Extract documents before reviewing their results.', '/documents'),
         '/matching': (
-            bank and extracted,
+            bank and (extracted or partial),
             'Finish document and bank statement extraction before reviewing matches.',
             '/bank' if not bank else '/documents',
         ),
     }
     return {
+        "partial_processing": partial,
         "steps": [
             {
                 "name": name,

@@ -157,6 +157,15 @@ async function refreshExecution() {
 function renderDocumentProgress() {
   /* Count saved pages and assemblies together so progress never resets by stage. */
   const rows = documentState.documents;
+  const unresolved = documentState.unresolved;
+  const pending = unresolved?.documents?.length || 0;
+  $('#unresolved-notice').hidden = !pending;
+  $('#unresolved-message').textContent = pending ? `${pending} document(s) remain unresolved. ${unresolved.acknowledged ? 'You chose to continue.' : 'You can continue with the available results.'} Incomplete evidence is excluded from matching. Retry remains available.` : '';
+  $('#proceed-unresolved').hidden = !!unresolved?.acknowledged;
+  $('#proceed-unresolved').disabled = !!documentState.running || !!documentRequestMessage;
+  const warnings = [...new Set(rows.map(row => row.request_warning).filter(Boolean))];
+  $('#oversized-request-warning').hidden = !warnings.length;
+  $('#oversized-request-warning').textContent = warnings.join(' ');
   const sum = field => rows.reduce((total, row) => total + (row[field] || 0), 0);
   const done = sum('units_read') + sum('assembly_done');
   const total = sum('units_total') + sum('assembly_total');
@@ -199,6 +208,17 @@ function rememberFilters() {
   } catch { /* Storage restrictions must not prevent filtering. */ }
   renderDocuments();
 }
+
+$('#proceed-unresolved').onclick = async () => {
+  try {
+    $('#proceed-unresolved').disabled = true;
+    await api('/api/content/proceed-unresolved', {revision: documentState.unresolved.revision});
+    await refreshDocuments();
+    await refreshNavigation(true);
+    toast('Continuing with unresolved documents. No failed extraction was accepted.');
+  } catch (error) { toast(error.message); }
+  finally { renderDocumentProgress(); }
+};
 
 /* Restore preferences only; document progress always comes from saved review state. */
 try {

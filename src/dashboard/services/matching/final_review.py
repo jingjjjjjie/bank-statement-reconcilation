@@ -191,6 +191,9 @@ def snapshot(review, *, summary=False):
                 for bank in banks.values()
             ]
         }
+    from dashboard.services.extraction.unresolved import snapshot as unresolved_snapshot
+
+    unresolved = unresolved_snapshot(review) if facts.get('live_pieces') else {'documents': []}
     return normalize_currencies(
         {
             'binding': state['binding'],
@@ -201,6 +204,7 @@ def snapshot(review, *, summary=False):
             'source': 'Reviewed pieces' if facts.get('live_pieces') else 'Saved matching results',
             'live_pieces': bool(facts.get('live_pieces')),
             'assembly_incomplete': not facts.get('assembly_count'),
+            'unresolved_documents': unresolved['documents'],
             'proposal_counts': {
                 level: sum((bank['confidence']['level'] or 'none') == level for bank in banks.values())
                 for level in ('high', 'low', 'none', 'unresolved', 'failed', 'outdated')

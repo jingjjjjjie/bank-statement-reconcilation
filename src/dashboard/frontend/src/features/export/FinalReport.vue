@@ -148,6 +148,7 @@ onDeactivated(() => { request++; loading.value = false; closeEvidence(); closeEx
     <p v-if="loading && !data" role="status">Loading saved review decisions…</p>
     <div v-if="error" role="alert" class="report-empty"><span class="report-eyebrow">TRANSACTION REPORT</span><h2>Report not ready</h2><p>Prepare matching to see the final transaction report here.</p><button type="button" class="button secondary" @click="refresh">Retry</button><details><summary>Error details</summary>{{ error }}</details></div>
     <template v-if="data">
+      <p v-if="data.unresolved_documents?.length" class="report-notice" role="status">{{ data.unresolved_documents.length }} document(s) remain unresolved and are excluded from matching. This report uses available evidence only.</p>
       <div class="report-summary"><div><span>Transactions</span><strong>{{ data.banks.length }}</strong></div><div class="summary-supported"><span>Supporting</span><strong>{{ data.banks.filter(b => b.support_status === 'Supporting').length }}</strong></div><div><span>Without full support</span><strong>{{ data.banks.filter(b => b.support_status !== 'Supporting').length }}</strong></div></div>
       <p v-if="pending" class="report-notice">{{ pending }} {{ pending === 1 ? 'transaction still needs' : 'transactions still need' }} review. This report includes them as No supporting.</p>
 

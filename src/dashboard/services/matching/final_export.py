@@ -176,6 +176,18 @@ def export_workbook(review, include_evidence_paths=True):
         )
     detail_sheet.freeze_panes = 'A2'
     detail_sheet.auto_filter.ref = detail_sheet.dimensions
+    if data.get('unresolved_documents'):
+        unresolved_sheet = book.create_sheet('Unresolved documents')
+        unresolved_sheet.append(['Document', 'Status', 'Issues'])
+        for document in data['unresolved_documents']:
+            unresolved_sheet.append([document['name'], 'Unresolved - excluded from matching', '\n'.join(document['problems'])])
+        for row in unresolved_sheet:
+            for cell in row:
+                cell.data_type = 's'
+                cell.alignment = Alignment(vertical='top', wrap_text=True)
+        for column in ('A', 'B', 'C'):
+            unresolved_sheet.column_dimensions[column].width = 55
+        unresolved_sheet.freeze_panes = 'A2'
     stream = io.BytesIO()
     book.save(stream)
     return stream.getvalue()
