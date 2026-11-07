@@ -67,7 +67,6 @@ function showSettings(data, draft = false) {
   $('#max-calls').value = data.config.max_calls;
   $('#max-parallel').value = data.config.max_parallel;
   renderStages(data);
-  showUsage(data.token_usage);
   $('#settings-refresh').hidden = !data.requires_refresh;
   $('#settings-fields').disabled = false;
   $('#settings-error').hidden = true;
@@ -128,11 +127,16 @@ function showUsage(usage) {
     const lines = ['By stage:', ...Object.entries(usage.by_stage || {}).map(([name, value]) => `  ${name}: ${(value.input_tokens + value.output_tokens).toLocaleString()}`), 'By model:', ...Object.entries(usage.by_model || {}).map(([name, value]) => `  ${name}: ${(value.input_tokens + value.output_tokens).toLocaleString()}`)];
     $('#token-breakdown').textContent = usage.attempts ? lines.join('\n') : 'No tracked Codex calls yet.';
   } else {
-    $('#token-usage').textContent = 'Token tracking is unavailable until the dashboard server is restarted.';
+    $('#token-usage').textContent = 'Token usage is temporarily unavailable. Saved usage records are retained; totals cannot currently be verified.';
     $('#token-breakdown').textContent = '';
   }
 }
-pollVisible(async () => showUsage((await api('/api/config')).token_usage), 10000);
+async function refreshUsage() {
+  try { showUsage((await api('/api/config/usage')).token_usage); }
+  catch { showUsage(null); }
+}
+refreshUsage();
+pollVisible(refreshUsage, 10000);
 
 /* Codex account: one status line with a dot (green working, blue busy, red problem). Works without a workspace. */
 let codex, check = null, checking = false, codexTimer, checkedAt = null;

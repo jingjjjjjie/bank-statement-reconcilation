@@ -65,8 +65,10 @@ class Review:
         """Return the most recent keep/undo decision for a group; history keeps earlier ones."""
         return next((a for a in reversed(self.state["actions"]) if a["group"] == group), None)
 
-    def settings(self):
+    def settings(self, *, include_usage=True):
         """Return saved settings plus whether prepared inputs are stale for them."""
+        from dashboard.services.application_settings import usage
+
         # Retired models must remain editable; saves and workflow runs still validate capabilities.
         config = load_config(self.config_path, check_models=False)
         index_path = self.manifest_path.parent / "review" / "index.json"
@@ -85,7 +87,7 @@ class Review:
             "defaults": DEFAULTS,
             "revision": revision(config),
             "requires_refresh": refresh,
-            "token_usage": workspace_summary(),
+            **(usage(workspace_summary) if include_usage else {}),
             "models": model_catalog(),
         }
 

@@ -85,6 +85,12 @@ def configure(body: SettingsChoice, state=Depends(context)):
     return application_settings.save(body.config, body.revision, state.review)
 
 
+@router.get('/config/usage')
+def config_usage():
+    """Load accounting separately so its availability never blocks Settings."""
+    return application_settings.usage(application_settings.workspace_summary)
+
+
 @router.get("/completion")
 def completion(state=Depends(active_context)):
     """Read completion gates and qualified token totals."""

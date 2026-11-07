@@ -1,6 +1,7 @@
 """Shared configuration and managed-project retry regression checks."""
 
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,13 @@ from reconciliation.extraction.workflow import active_config
 
 
 class ApplicationSettingsTests(unittest.TestCase):
+    def test_accounting_failure_is_unknown_not_zero(self):
+        """A failed ledger read must not hide Settings or fabricate complete totals."""
+        with patch('dashboard.services.application_settings.workspace_summary', side_effect=sqlite3.OperationalError('disk I/O error')) as reader:
+            result = application_settings.usage(reader)
+        self.assertIsNone(result['token_usage'])
+        self.assertIn('disk I/O error', result['token_usage_error'])
+
     def test_shared_save_and_legacy_managed_retry(self):
         """Home saves are revision-checked and override former managed-project settings."""
         with tempfile.TemporaryDirectory() as folder:
