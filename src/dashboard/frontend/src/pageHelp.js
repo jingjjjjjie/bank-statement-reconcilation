@@ -49,6 +49,7 @@ export const pageHelp = {
     'Use the pencil to edit Description, which becomes PARTICULAR in Excel. Reset to generated restores the supporting-evidence wording. Editing does not change support status. Report numbers identify payment folders in Matched documents. Change decisions in Review Matching.',
   ]],
   Settings: ['Settings', [
+    'Settings and the Codex account are shared across this app and available from Home. Files, bank statement year, extraction progress and review decisions stay with each project. Saving settings does not rerun completed work.',
     'Choose processing options, then Save settings. Saving does not start a run.',
     'Allow oversized requests is off by default. Enable it to exceed the recommended 40-image or 100,000-character extraction limits, then Resume extraction. Larger requests may use more tokens or fail; model service limits still apply.',
   ]],

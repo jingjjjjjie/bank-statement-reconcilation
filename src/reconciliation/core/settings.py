@@ -31,11 +31,11 @@ PDF_MODES = ("text_only", "auto", "vision", "hybrid", "compare")
 
 
 def config_for_manifest(manifest):
-    """Use shared settings for managed reviews while preserving existing legacy overrides."""
+    """Use application settings for managed projects and local settings for standalone work."""
     parent = Path(manifest).resolve().parent
     workspace = CONFIG_PATH.parent.parent
     local = parent / "review_config.json"
-    if parent == workspace or (parent.is_relative_to(workspace / "duplicated/projects") and not local.is_file()):
+    if parent == workspace or parent.is_relative_to(workspace / "duplicated/projects"):
         return CONFIG_PATH
     return local
 

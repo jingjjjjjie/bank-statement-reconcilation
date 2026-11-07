@@ -17,7 +17,7 @@ export const router = createRouter({
     { path: '/review', component: () => import('./features/duplicates/Review.vue'), meta: { title: 'Exact duplicates' } },
     { path: '/exact-report', redirect: '/review' },
     { path: '/content-review', redirect: '/documents' },
-    { path: '/settings', component: () => import('./features/settings/Settings.vue'), meta: { title: 'Settings' } },
+    { path: '/settings', component: () => import('./features/settings/Settings.vue'), meta: { title: 'Settings', public: true } },
     { path: '/complete', redirect: '/final-report' },
     { path: '/extraction-review', component: () => import('./features/extraction/ExtractionReview.vue'), meta: { title: 'Review Extraction', body: 'extraction-workspace', fullscreen: true } },
     { path: '/final-report', component: () => import('./features/export/FinalReport.vue'), meta: { title: 'Export', fullscreen: true } },
@@ -44,7 +44,7 @@ router.beforeEach(async (to, from) => {
   }
 });
 router.afterEach((to, from, failure) => {
-  if (!failure && to.path !== '/source' && !to.meta.portal && appState.session?.active) appState.resumePath = to.fullPath;
+  if (!failure && !['/source', '/settings'].includes(to.path) && !to.meta.portal && appState.session?.active) appState.resumePath = to.fullPath;
   document.title = `${to.meta.title} \u00b7 Accounting Copilot`;
   document.body.className = to.meta.body || '';
 });

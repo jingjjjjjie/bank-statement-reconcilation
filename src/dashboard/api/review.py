@@ -10,7 +10,7 @@ from dashboard.routes import active_context, context, interrupt_context
 from dashboard.services.extraction import document_status, extraction_runs, receipt_review
 from dashboard.services.matching import final_review
 from dashboard.services.review import navigation_guide as workflow_guide
-from reconciliation.core.settings import save_config
+from dashboard.services import application_settings
 from reconciliation.intake.duplicates import check
 
 router = APIRouter(prefix="/api")
@@ -74,16 +74,15 @@ def validate(state=Depends(active_context)):
 
 
 @router.get("/config")
-def config(state=Depends(active_context)):
-    """Read settings and their current revision."""
-    return state.review.settings()
+def config(state=Depends(context)):
+    """Read application settings without requiring a selected project."""
+    return application_settings.snapshot(state.review)
 
 
 @router.post("/config")
-def configure(body: SettingsChoice, state=Depends(active_context)):
-    """Save settings only if their source revision is current."""
-    save_config(state.review.config_path, body.config, body.revision)
-    return state.review.settings()
+def configure(body: SettingsChoice, state=Depends(context)):
+    """Save shared settings only if their source revision is current."""
+    return application_settings.save(body.config, body.revision, state.review)
 
 
 @router.get("/completion")

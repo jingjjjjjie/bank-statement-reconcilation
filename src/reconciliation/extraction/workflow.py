@@ -364,7 +364,7 @@ def active_config(index):
         path = CONFIG_PATH
     if path and Path(path) == CONFIG_PATH.parent.parent / "review_config.json" and not Path(path).exists():
         path = CONFIG_PATH
-    if path and not Path(path).is_file() and index.get("manifest"):
+    if path and index.get("manifest"):
         legacy = Path(index["manifest"]).resolve().parent / "review_config.json"
         if Path(path).resolve() == legacy:
             path = config_for_manifest(index["manifest"])

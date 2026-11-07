@@ -11,7 +11,8 @@ usePage(root, initialize);
 <template>
   <div ref="root" class="page-view">
 <main class="settings-page">
-    <section class="page-heading"><div><div class="page-title"><h1>Review settings</h1><PageHelp page="Settings" /></div></div></section>
+    <section class="page-heading"><div><div class="page-title"><h1>Settings</h1><PageHelp page="Settings" /></div></div></section>
+    <p class="validation" role="note">Application-wide settings. Changes apply to subsequent runs and retries across projects.</p>
     <div id="settings-error" class="validation" role="alert" hidden></div>
     <section class="settings-card codex-account"><div class="section-title"><div><h2>Codex account <span id="codex-version" class="codex-version"></span></h2></div>
         <span id="codex-detail" class="codex-detail"></span></div>

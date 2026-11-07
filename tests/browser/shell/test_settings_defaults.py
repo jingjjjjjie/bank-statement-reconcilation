@@ -13,12 +13,57 @@ from dashboard.routes import create_app
 from dashboard.services.review import Review
 from reconciliation.core.settings import DEFAULTS
 from reconciliation.intake.duplicates import organize
+from reconciliation.intake.workspace import SourceSelection
 from reconciliation.model.token_usage import summary
 from tests.browser import browser_options
 from tests.http_server import TestServer
 
 
 class SettingsDefaultsTests(unittest.TestCase):
+    def test_home_settings_without_a_project(self):
+        """Home exposes shared editable settings without activating any project."""
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            config = base / 'settings.json'
+            sources = SourceSelection(base, base / 'data')
+            with patch('reconciliation.core.settings.CONFIG_PATH', config), patch(
+                'reconciliation.core.settings.model_catalog', return_value=[]
+            ), patch('dashboard.services.application_settings.workspace_summary', return_value=summary(base / 'usage.jsonl')):
+                server = TestServer(('127.0.0.1', 0), create_app(sources=sources))
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                try:
+                    with sync_playwright() as playwright:
+                        browser = playwright.chromium.launch(**browser_options())
+                        page = browser.new_page()
+                        errors = []
+                        page.on('pageerror', lambda error: errors.append(str(error)))
+                        job = {'running': False, 'lines': [], 'exit_code': None}
+                        page.route('**/api/codex/status*', lambda route: route.fulfill(json={
+                            'available': True, 'logged_in': True, 'method': 'chatgpt', 'installed': '1.0',
+                            'latest': '1.0', 'update_available': False, 'can_update': True, 'login': job, 'update': job,
+                        }))
+                        page.goto(f'http://127.0.0.1:{server.server_port}/home')
+                        page.get_by_role('link', name='Settings', exact=True).click()
+                        expect(page).to_have_url(f'http://127.0.0.1:{server.server_port}/settings')
+                        expect(page.locator('#allow-oversized-requests')).not_to_be_checked()
+                        page.locator('#allow-oversized-requests').check()
+                        page.locator('#save-settings').click()
+                        expect(page.locator('#save-state')).to_have_text('All settings saved')
+                        self.assertTrue(json.loads(config.read_text())['allow_oversized_requests'])
+                        for width in (1440, 390):
+                            page.set_viewport_size({'width': width, 'height': 900})
+                            expect(page.get_by_role('button', name='How to use this page')).to_have_count(1)
+                            expect(page.get_by_role('link', name='Settings', exact=True)).to_have_count(1)
+                            self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+                        page.reload()
+                        expect(page.locator('#allow-oversized-requests')).to_be_checked()
+                        self.assertFalse(page.request.get(f'http://127.0.0.1:{server.server_port}/api/session').json()['active'])
+                        self.assertEqual(errors, [])
+                        browser.close()
+                finally:
+                    server.shutdown()
+                    server.server_close()
+
     def test_reset_discard_save_and_catalog_refresh(self):
         """Reset includes hidden stage overrides and catalog refresh preserves an unsaved choice."""
         with tempfile.TemporaryDirectory() as folder:
@@ -32,7 +77,7 @@ class SettingsDefaultsTests(unittest.TestCase):
             custom = {**DEFAULTS, 'max_parallel': 2, 'stages': {'comparison': {'model': '', 'reasoning': 'default'}}}
             review.config_path.write_text(json.dumps(custom), encoding='utf-8')
             models = [{'id': DEFAULTS['model'], 'name': DEFAULTS['model'], 'reasoning': ['high'], 'vision': True}]
-            with patch('reconciliation.core.settings.model_catalog', return_value=models), patch(
+            with patch('reconciliation.core.settings.CONFIG_PATH', review.config_path), patch('reconciliation.core.settings.model_catalog', return_value=models), patch(
                 'dashboard.services.review.model_catalog', return_value=models
             ), patch('dashboard.services.review.workspace_summary', return_value=summary(base / 'usage.jsonl')):
                 server = TestServer(('127.0.0.1', 0), create_app(review, 'test-token'))

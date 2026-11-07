@@ -27,6 +27,11 @@ User preference, recorded 2026-09-18:
 Shared help content: `src/dashboard/frontend/src/pageHelp.js`.
 Shared help control: `src/dashboard/frontend/src/components/PageHelp.vue`.
 
+- Settings is application-wide and accessible from Home without project selection.
+  Keep Codex account, updates, processing options, models and request limits there.
+  Files, statement year, extraction progress, decisions and unresolved-document
+  acknowledgements remain project-specific. Keep one Settings gear in the header.
+
 - Accounting Copilot uses the Career Copilot wordmark style: locally hosted Syne
   800, 17px desktop text, tight letter spacing and the same blue-to-teal gradient.
   Bank Reconciliation remains the application descriptor. Use DM Sans for the UI,
