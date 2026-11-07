@@ -13,6 +13,8 @@ let legacyLocations;
 let extractionProgress = '';
 let finalSnapshotPending = false;
 let documentRows = '';
+let oversizedAllowed = false;
+let continuing = false;
 
 function sourceFiles(rows) {
   /* Display every original location while retaining one extraction record per hash. */
@@ -54,7 +56,7 @@ function renderDocuments() {
   const search = $('#document-search').value.trim().toLowerCase();
   const filter = $('#document-filter').value;
   const files = sourceFiles(rows);
-  const category = item => item.duplicate || item.status === 'Trash' ? 'excluded'
+  const category = item => item.duplicate || ['Trash', 'Unresolved'].includes(item.status) ? 'excluded'
     : item.status === 'Complete' ? 'complete' : item.status === 'Needs attention' ? 'attention' : 'review';
   const visible = files.filter(item => (filter === 'all' || category(item) === filter) &&
     `${item.name} ${item.path}`.toLowerCase().includes(search));
@@ -71,7 +73,7 @@ function renderDocuments() {
     tr.style.setProperty('--folder-depth', depth);
     title.append(node('strong', '', item.name));
     title.title = item.path;
-    const label = item.duplicateLabel || item.status;
+    const label = item.duplicateLabel || (item.status === 'Unresolved' ? 'Unresolved · Excluded from matching' : item.status);
     const status = node('span', `document-status ${item.duplicate ? 'duplicate' : item.status.toLowerCase().replaceAll(' ', '-')}`, label);
     const open = node('a', '', 'Open file');
     open.href = `/api/content-file?id=${encodeURIComponent(item.id)}`;
@@ -104,7 +106,8 @@ function renderDocuments() {
 async function refreshDocuments() {
   /* Poll the checkpointed review while retaining search and filter choices. */
   const revision = executionRevision;
-  const snapshot = await api('/api/document-status');
+  const [snapshot, settings] = await Promise.all([api('/api/document-status'), api('/api/config')]);
+  oversizedAllowed = !!settings.config?.allow_oversized_requests;
   // Older running servers expose exact-copy locations through their existing report.
   if (snapshot.prepared && snapshot.documents.some(item => !item.paths)) {
     legacyLocations ||= api('/api/state').then(data => new Map((data.automatic ? data.groups : [])
@@ -159,13 +162,21 @@ function renderDocumentProgress() {
   const rows = documentState.documents;
   const unresolved = documentState.unresolved;
   const pending = unresolved?.documents?.length || 0;
-  $('#unresolved-notice').hidden = !pending;
-  $('#unresolved-message').textContent = pending ? `${pending} document(s) remain unresolved. ${unresolved.acknowledged ? 'You chose to continue.' : 'You can continue with the available results.'} Incomplete evidence is excluded from matching. Retry remains available.` : '';
-  $('#proceed-unresolved').hidden = !!unresolved?.acknowledged;
-  $('#proceed-unresolved').disabled = !!documentState.running || !!documentRequestMessage;
-  const warnings = [...new Set(rows.map(row => row.request_warning).filter(Boolean))];
-  $('#oversized-request-warning').hidden = !warnings.length;
-  $('#oversized-request-warning').textContent = warnings.join(' ');
+  const failure = documentState.run_error || documentState.extraction_failure || '';
+  const failed = !!failure && !['stopped', 'stopping'].includes(documentState.execution_status);
+  const oversized = /Oversized request:|Document too large for receipt assembly/.test(failure);
+  const acknowledged = !!pending && !!unresolved?.acknowledged;
+  const showFailure = !!pending && failed && !documentState.running;
+  $('#unresolved-notice').hidden = !(acknowledged || showFailure);
+  $('#unresolved-message').textContent = acknowledged
+    ? `${pending} unresolved document(s) are excluded from matching. Retry remains available.`
+    : 'Completed results are saved. Continuing will exclude these unresolved documents from matching:';
+  $('#unresolved-files').replaceChildren(...(unresolved?.documents || []).map(item => node('li', '', item.name)));
+  const warnings = oversized && showFailure ? [...new Set(rows.map(row => row.request_warning).filter(Boolean))] : [];
+  $('#oversized-request-warning').hidden = !oversized || !showFailure;
+  $('#oversized-request-warning').textContent = oversizedAllowed
+    ? 'Oversized requests are enabled. Retry will preserve completed results. Model service limits still apply.'
+    : `Document exceeds processing limits. ${warnings.join(' ') || failure} Enable Allow oversized requests in Settings to retry.`;
   const sum = field => rows.reduce((total, row) => total + (row[field] || 0), 0);
   const done = sum('units_read') + sum('assembly_done');
   const total = sum('units_total') + sum('assembly_total');
@@ -174,11 +185,22 @@ function renderDocumentProgress() {
     row.assembly_done === row.assembly_total).length;
   const stopping = documentState.stop_requested && documentState.running;
   const bar = $('#document-progress-bar');
-  const busy = !!documentRequestMessage;
+  const busy = !!documentRequestMessage || continuing;
   const preparing = busy && !documentState.prepared;
-  $('#run-documents').textContent = documentState.running ? (stopping ? 'Stopping...' : 'Extracting...') :
-    preparing ? 'Preparing...' : busy ? 'Starting...' : extracted || done ? 'Resume extraction' : 'Extract documents';
+  const eligible = rows.filter(row => !row.approved_duplicate);
+  const complete = eligible.length > 0 && eligible.every(row => row.extracted);
+  const settingsNeeded = showFailure && oversized && !oversizedAllowed && !acknowledged;
+  $('#run-documents').hidden = !!documentState.running || settingsNeeded || complete;
+  $('#run-documents').textContent = preparing ? 'Preparing...' : busy ? 'Starting...' : acknowledged
+    ? 'Retry unresolved documents' : failed ? 'Retry extraction' : extracted || done ? 'Resume extraction' : 'Extract documents';
+  $('#run-documents').className = `button ${acknowledged ? 'secondary' : 'dark primary-action'}`;
   $('#run-documents').disabled = busy || !!documentState.running || !!documentState.blocked || (!!rows.length && extracted === rows.length);
+  $('#proceed-unresolved').hidden = !showFailure || acknowledged || busy;
+  $('#proceed-unresolved').disabled = busy;
+  $('#document-settings').hidden = !settingsNeeded || busy;
+  $('#review-available').hidden = !!documentState.running || busy || !(acknowledged || complete);
+  $('#review-available').textContent = complete ? 'Review extraction' : 'Review available results';
+  $('#stop-documents').hidden = !documentState.running;
   $('#stop-documents').disabled = !documentState.running || !!documentState.stop_requested;
   $('#stop-documents').textContent = stopping ? 'Stopping...' : 'Stop';
   bar.value = total ? Math.floor(done / total * 100) : 0;
@@ -194,7 +216,7 @@ function renderDocumentProgress() {
   $('#document-run-status').textContent = documentState.block_reason || (documentState.execution_status === 'stop_failed'
     ? documentState.run_error : stopping
     ? `Stopping - waiting for ${documentState.active_processes || 0} active processes to exit.`
-    : (!documentState.running && documentRequestMessage) || documentState.run_error ||
+    : (!documentState.running && documentRequestMessage) || (oversized && showFailure ? '' : failure) ||
       (documentState.running ? `${documentState.phase || 'Extracting supporting documents'} - ${documentState.active_processes || 0} active processes - ${documentState.elapsed_seconds || 0}s elapsed` :
         'Open Review Extraction beside a document to check its extraction.'));
 }
@@ -211,13 +233,14 @@ function rememberFilters() {
 
 $('#proceed-unresolved').onclick = async () => {
   try {
-    $('#proceed-unresolved').disabled = true;
+    continuing = true;
+    renderDocumentProgress();
     await api('/api/content/proceed-unresolved', {revision: documentState.unresolved.revision});
     await refreshDocuments();
     await refreshNavigation(true);
     toast('Continuing with unresolved documents. No failed extraction was accepted.');
   } catch (error) { toast(error.message); }
-  finally { renderDocumentProgress(); }
+  finally { continuing = false; renderDocumentProgress(); }
 };
 
 /* Restore preferences only; document progress always comes from saved review state. */
@@ -243,5 +266,5 @@ installReceipts(page, {getDocumentState: () => documentState, setDocumentRequest
 
 
 page.onLive(['/api/document-status']);
-page.onRefresh(refreshDocuments, ['/api/receipts/', '/api/content/']);
+page.onRefresh(refreshDocuments, ['/api/receipts/', '/api/content/', '/api/config']);
 }

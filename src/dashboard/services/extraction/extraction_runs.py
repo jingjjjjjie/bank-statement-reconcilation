@@ -117,6 +117,9 @@ def _start(review, *, regeneration_only=False):
     review.content_accepting = True
     review.content_started = monotonic()
     review.content_phase = "Checking prepared documents"
+    from dashboard.services.review import write_json
+
+    write_json(work / 'last-extraction.json', {'error': ''})
 
     def worker():
         """Resume extraction and receipt assembly without vision duplicate passes."""
@@ -147,7 +150,10 @@ def _start(review, *, regeneration_only=False):
         finally:
             from dashboard.services.extraction import regeneration
 
-            regeneration.finish(review, review.content_error)
+            try:
+                write_json(work / 'last-extraction.json', {'error': review.content_error})
+            finally:
+                regeneration.finish(review, review.content_error)
 
     review.content_thread = threading.Thread(target=worker, daemon=True)
     review.content_thread.start()

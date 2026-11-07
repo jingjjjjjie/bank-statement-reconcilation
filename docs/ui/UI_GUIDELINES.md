@@ -27,6 +27,12 @@ User preference, recorded 2026-09-18:
 Shared help content: `src/dashboard/frontend/src/pageHelp.js`.
 Shared help control: `src/dashboard/frontend/src/components/PageHelp.vue`.
 
+- Documents uses one action group below progress and errors. Place the primary
+  action on the right on desktop and first in a full-width mobile stack. Show
+  only Stop while running. After an actual failure, offer Continue with available
+  results beside Open settings or Retry extraction; queued files alone do not
+  enable continuation. List excluded documents and preserve unresolved labels.
+
 - Settings is application-wide and accessible from Home without project selection.
   Keep Codex account, updates, processing options, models and request limits there.
   Files, statement year, extraction progress, decisions and unresolved-document

@@ -85,7 +85,7 @@ class ExtractionProgressTests(unittest.TestCase):
                 expect(page.locator('#document-progress-stage')).to_have_text('1 / 2 documents processed')
                 expect(page.locator('#document-progress-count')).to_have_text('1 / 4 steps (25%)')
                 expect(page.locator('#stop-documents')).to_be_enabled()
-                expect(page.locator('#run-documents')).to_have_text('Extracting...')
+                expect(page.locator('#run-documents')).to_be_hidden()
                 expect(page.locator('#document-run-status')).to_contain_text('3 active processes')
                 self.assertEqual(len(starts), 1)
                 page.locator('#stop-documents').click()

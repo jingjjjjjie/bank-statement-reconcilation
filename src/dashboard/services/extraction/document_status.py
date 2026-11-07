@@ -1,6 +1,7 @@
 """Summarize saved content-review progress for every source document."""
 
 from pathlib import Path
+import json
 
 from dashboard.services.extraction.extraction_runs import execution_status, work_path
 from reconciliation.extraction.pipeline.assembly import current_assembly
@@ -71,10 +72,13 @@ def snapshot(review):
             }
         )
     rows.sort(key=lambda row: (row["name"].casefold(), row["path"].casefold()))
+    last_run = work / 'last-extraction.json'
+    failure = json.loads(last_run.read_text(encoding='utf-8')).get('error', '') if last_run.exists() else ''
     return {
         "prepared": True,
         "source_root": str(getattr(review, "root", "")),
         "documents": rows,
         "unresolved": unresolved,
+        "extraction_failure": failure,
         **execution_status(review),
     }
