@@ -11,7 +11,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from dashboard.services.matching import final_review
-from dashboard.services.matching.particulars import confirmed_particular
+from dashboard.services.matching.particulars import export_particular
 from reconciliation.bank.excel import statement_workbook
 
 
@@ -76,7 +76,7 @@ def export_workbook(review, include_evidence_paths=True):
             {
                 'date': datetime.fromisoformat(bank['date']),
                 'counterparty': ' / '.join(bank['parties']).upper(),
-                'particular': confirmed_particular(bank, items),
+                'particular': export_particular(bank, items),
                 'money_in': number(incoming) or None,
                 'money_out': number(outgoing) or None,
                 'balance': number(bank.get('balance')),

@@ -161,7 +161,7 @@ class MatchingReviewTests(FinalReviewFixture):
         self.assertEqual(with_paths[0]['CR'], '10')
         self.assertEqual(with_paths[0]['DR'], '')
         self.assertEqual(with_paths[0]['PARTICULAR'], 'Receipt : 10.00')
-        self.assertEqual(with_paths[1]['PARTICULAR'], '')
+        self.assertEqual(with_paths[1]['PARTICULAR'], 'Payment')
         self.assertEqual(with_paths[0]['Supporting evidence paths'], str(matching.evidence(self.review, 'item', 'D1')))
         self.assertEqual([row['Supporting evidence paths'] for row in with_paths[1:]], ['', ''])
         self.assertEqual(
@@ -172,7 +172,7 @@ class MatchingReviewTests(FinalReviewFixture):
         source.write_text('Changed evidence', encoding='utf-8')
         changed = list(csv.DictReader(matching.export_csv(self.review).decode('utf-8-sig').splitlines()))
         self.assertEqual(changed[0]['REMARK'], '')
-        self.assertEqual(changed[0]['PARTICULAR'], '')
+        self.assertEqual(changed[0]['PARTICULAR'], 'Payment')
         self.assertEqual(changed[0]['Stale evidence'], 'True')
 
     def test_statement_export_preserves_bank_columns(self):

@@ -91,6 +91,10 @@ class FinalExportTests(FinalReviewFixture):
                         self.assertEqual(actual.value, cell.value)
             self.assertEqual([sheet.cell(row, 11).value for row in (6, 7, 8)], ['OK', None, None])
             self.assertEqual(sheet['G6'].value, 'Receipt : 10.00')
+            csv_rows = list(csv.reader(io.StringIO(final_review.export_csv(self.review, paths).decode('utf-8-sig'))))
+            for index in (1, 2):
+                self.assertEqual(sheet.cell(6 + index, 7).value, banks[index]['description'])
+                self.assertEqual(csv_rows[1 + index][6], banks[index]['description'])
             self.assertTrue(sheet['K6'].font.bold)
             self.assertEqual(sheet['K6'].font.color.rgb, 'FFFF0000')
             self.assertEqual(sheet['J5'].value, 100)
@@ -118,7 +122,7 @@ class FinalExportTests(FinalReviewFixture):
         final_review.evidence(self.review, 'item', 'D1').write_text('Changed original', encoding='utf-8')
         book = self.workbook()
         self.assertIsNone(book.active['K6'].value)
-        self.assertIsNone(book.active['G6'].value)
+        self.assertEqual(book.active['G6'].value, 'Payment')
         self.assertIsNone(book.active['L6'].value)
         self.assertTrue(book['Review details']['I2'].value)
 

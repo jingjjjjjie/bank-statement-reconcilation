@@ -29,3 +29,17 @@ def confirmed_particular(bank, items):
         for allocation in (bank['decision'] or {}).get('allocations', [])
         if (text := particular(items[allocation['item_id']]))
     )
+
+
+def export_particular(bank, items):
+    """Fill an empty report description from the original statement row."""
+    confirmed = confirmed_particular(bank, items)
+    if confirmed.strip():
+        return confirmed
+    for field in ('narration', 'description', 'details_raw', 'counterparty_raw', 'counterparty'):
+        value = (bank.get(field) or '').strip()
+        if value:
+            return value
+    party = ' / '.join(name for name in bank.get('parties', []) if name)
+    direction = 'Money received' if bank['direction'] == 'in' else 'Money paid'
+    return f"{direction} - {party or bank['transaction_id']} - {bank['currency']} {bank['amount']}"
